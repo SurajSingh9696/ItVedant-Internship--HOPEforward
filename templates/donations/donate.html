@@ -34,30 +34,37 @@
                             <div class="col-md-6">
                                 <label class="form-label fw-semibold">Full Name <span class="text-danger">*</span></label>
                                 {{ form.donor_name }}
+                                {% if form.donor_name.errors %}<div class="text-danger small mt-1">{{ form.donor_name.errors.0 }}</div>{% endif %}
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label fw-semibold">Email Address <span class="text-danger">*</span></label>
                                 {{ form.donor_email }}
+                                {% if form.donor_email.errors %}<div class="text-danger small mt-1">{{ form.donor_email.errors.0 }}</div>{% endif %}
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label fw-semibold">Phone Number</label>
                                 {{ form.donor_phone }}
+                                {% if form.donor_phone.errors %}<div class="text-danger small mt-1">{{ form.donor_phone.errors.0 }}</div>{% endif %}
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label fw-semibold">Amount (₹) <span class="text-danger">*</span></label>
                                 {{ form.amount }}
+                                {% if form.amount.errors %}<div class="text-danger small mt-1">{{ form.amount.errors.0 }}</div>{% endif %}
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label fw-semibold">Donation Type</label>
                                 {{ form.payment_type }}
+                                {% if form.payment_type.errors %}<div class="text-danger small mt-1">{{ form.payment_type.errors.0 }}</div>{% endif %}
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label fw-semibold">Support a Specific Project</label>
                                 {{ form.project }}
+                                {% if form.project.errors %}<div class="text-danger small mt-1">{{ form.project.errors.0 }}</div>{% endif %}
                             </div>
                             <div class="col-12">
                                 <label class="form-label fw-semibold">Message (Optional)</label>
                                 {{ form.message }}
+                                {% if form.message.errors %}<div class="text-danger small mt-1">{{ form.message.errors.0 }}</div>{% endif %}
                             </div>
                         </div>
                         {% if form.non_field_errors %}
@@ -109,7 +116,15 @@
 <script>
 document.querySelectorAll('.amount-btn').forEach(function(btn) {
     btn.addEventListener('click', function() {
-        document.querySelectorAll('.amount-btn').forEach(b => b.classList.remove('btn-danger', 'text-white'));
+        document.querySelectorAll('.amount-btn').forEach(function(b) {
+            b.classList.remove('btn-danger', 'text-white');
+            if (b.getAttribute('data-amount') === 'custom') {
+                b.classList.add('btn-outline-secondary');
+            } else {
+                b.classList.add('btn-outline-danger');
+            }
+        });
+        this.classList.remove('btn-outline-danger', 'btn-outline-secondary');
         this.classList.add('btn-danger', 'text-white');
         var amount = this.getAttribute('data-amount');
         if (amount !== 'custom') {

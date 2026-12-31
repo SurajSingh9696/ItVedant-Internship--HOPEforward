@@ -17,10 +17,12 @@
                         <div class="mb-3">
                             <label class="form-label fw-semibold">Full Name</label>
                             {{ form.full_name }}
+                            {% if form.full_name.errors %}<div class="text-danger small mt-1">{{ form.full_name.errors.0 }}</div>{% endif %}
                         </div>
                         <div class="mb-3">
                             <label class="form-label fw-semibold">Email Address</label>
                             {{ form.email }}
+                            {% if form.email.errors %}<div class="text-danger small mt-1">{{ form.email.errors.0 }}</div>{% endif %}
                         </div>
                         <div class="mb-3">
                             <label class="form-label fw-semibold">Role</label>
@@ -30,10 +32,12 @@
                         <div class="mb-3">
                             <label class="form-label fw-semibold">Password</label>
                             {{ form.password }}
+                            {% if form.password.errors %}<div class="text-danger small mt-1">{{ form.password.errors.0 }}</div>{% endif %}
                         </div>
                         <div class="mb-3">
                             <label class="form-label fw-semibold">Confirm Password</label>
                             {{ form.confirm_password }}
+                            {% if form.confirm_password.errors %}<div class="text-danger small mt-1">{{ form.confirm_password.errors.0 }}</div>{% endif %}
                         </div>
                         {% if form.non_field_errors %}
                         <div class="alert alert-danger py-2 small">{{ form.non_field_errors.0 }}</div>

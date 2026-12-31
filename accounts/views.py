@@ -1,11 +1,13 @@
-from django.shortcuts import render, redirect
+from django.core.exceptions import ValidationError
+from django.http import Http404
+from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import authenticate, login, logout, get_user_model
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.contrib.auth.views import PasswordResetView, PasswordResetConfirmView
 from django.urls import reverse_lazy, reverse
 from django.contrib.auth.tokens import default_token_generator
-from django.utils.http import urlsafe_base64_encode, urlsafe_base64_decode
+from django.utils.http import urlsafe_base64_encode, urlsafe_base64_decode, url_has_allowed_host_and_scheme
 from django.utils.encoding import force_bytes, force_str
 from django.core.mail import send_mail
 from django.conf import settings
@@ -22,8 +24,7 @@ def register_view(request):
         if form.is_valid():
             user = form.save()
             user.is_email_verified = False
-            user.is_active = False
-            user.save(update_fields=['is_email_verified', 'is_active'])
+            user.save(update_fields=['is_email_verified'])
             uid = urlsafe_base64_encode(force_bytes(user.pk))
             token = default_token_generator.make_token(user)
             verify_link = request.build_absolute_uri(reverse('verify_email', args=[uid, token]))
@@ -57,10 +58,16 @@ def login_view(request):
                 user.save(update_fields=['is_staff', 'is_superuser'])
             login(request, user)
             messages.success(request, f'Welcome back, {user.full_name}!')
-            next_url = request.GET.get('next', 'dashboard')
-            return redirect(next_url)
+            next_url = request.GET.get('next', '')
+            if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+                return redirect(next_url)
+            return redirect('dashboard')
         else:
-            messages.error(request, 'Invalid email or password.')
+            non_field_errors = form.non_field_errors()
+            if non_field_errors and any('inactive' in err.lower() for err in non_field_errors):
+                messages.error(request, 'Your account is inactive. Please verify your email or contact an administrator.')
+            else:
+                messages.error(request, 'Invalid email or password.')
     else:
         form = LoginForm()
     return render(request, 'accounts/login.html', {'form': form})
@@ -109,7 +116,10 @@ def toggle_user_status(request, pk):
     if request.user.role != 'admin':
         messages.error(request, 'Access denied.')
         return redirect('dashboard')
-    user = User.objects.get(pk=pk)
+    try:
+        user = get_object_or_404(User, pk=pk)
+    except ValidationError:
+        raise Http404('User not found.')
     if user == request.user:
         messages.error(request, 'You cannot change your own status.')
         return redirect('manage_users')

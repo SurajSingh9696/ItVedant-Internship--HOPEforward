@@ -1,11 +1,6 @@
 from pathlib import Path
 import os
-import dj_database_url
-import pymysql
 from dotenv import load_dotenv
-
-pymysql.version_info = (2, 2, 1, 'final', 0)
-pymysql.install_as_MySQLdb()
 
 load_dotenv()
 
@@ -13,8 +8,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 SECRET_KEY = os.environ.get('SECRET_KEY', 'django-insecure-ngo-cms-change-in-production-xyz123')
 
-DEBUG = os.environ.get('DEBUG', 'True') == 'True'
 IS_VERCEL = os.environ.get('VERCEL') == '1'
+DEBUG = os.environ.get('DEBUG', 'False' if IS_VERCEL else 'True') == 'True'
 
 ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',')
 RENDER_EXTERNAL_HOSTNAME = os.environ.get('RENDER_EXTERNAL_HOSTNAME')
@@ -25,25 +20,27 @@ if VERCEL_URL:
     ALLOWED_HOSTS.append(VERCEL_URL)
 if IS_VERCEL:
     ALLOWED_HOSTS.append('.vercel.app')
-ALLOWED_HOSTS = [host for host in dict.fromkeys(ALLOWED_HOSTS) if host]
+ALLOWED_HOSTS = [host.strip() for host in dict.fromkeys(ALLOWED_HOSTS) if host.strip()]
+
 CSRF_TRUSTED_ORIGINS = os.environ.get(
     'CSRF_TRUSTED_ORIGINS',
     'https://*.vercel.app,https://localhost,https://127.0.0.1'
 ).split(',')
-CSRF_TRUSTED_ORIGINS = [origin for origin in dict.fromkeys(CSRF_TRUSTED_ORIGINS) if origin]
+CSRF_TRUSTED_ORIGINS = [origin.strip() for origin in dict.fromkeys(CSRF_TRUSTED_ORIGINS) if origin.strip()]
 
 INSTALLED_APPS = [
-    'django.contrib.admin',
-    'django.contrib.auth',
-    'django.contrib.contenttypes',
+    'ngo_cms.apps.MongoAdminConfig',
+    'ngo_cms.apps.MongoAuthConfig',
+    'ngo_cms.apps.MongoContentTypesConfig',
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'django_mongodb_backend',
     'rest_framework',
-    'accounts',
-    'core',
-    'donations',
-    'volunteers',
+    'accounts.apps.AccountsConfig',
+    'core.apps.CoreConfig',
+    'donations.apps.DonationsConfig',
+    'volunteers.apps.VolunteersConfig',
 ]
 
 MIDDLEWARE = [
@@ -77,41 +74,24 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'ngo_cms.wsgi.application'
 
-DATABASE_URL = os.environ.get('DATABASE_URL')
+MONGODB_URI = os.environ.get('MONGODB_URI') or os.environ.get('DATABASE_URL') or 'mongodb://localhost:27017/'
+MONGODB_DB_NAME = os.environ.get('MONGODB_DB_NAME') or os.environ.get('DB_NAME') or 'ngo_cms'
 
-if DATABASE_URL:
-    DATABASES = {
-        'default': dj_database_url.config(default=DATABASE_URL, conn_max_age=600)
+DATABASES = {
+    'default': {
+        'ENGINE': 'django_mongodb_backend',
+        'HOST': MONGODB_URI,
+        'NAME': MONGODB_DB_NAME,
     }
-else:
-    DB_ENGINE = os.environ.get('DB_ENGINE', 'sqlite3')
-    if DB_ENGINE == 'mysql':
-        DATABASES = {
-            'default': {
-                'ENGINE': 'django.db.backends.mysql',
-                'NAME': os.environ.get('DB_NAME', 'ngo_cms'),
-                'USER': os.environ.get('DB_USER', 'root'),
-                'PASSWORD': os.environ.get('DB_PASSWORD', ''),
-                'HOST': os.environ.get('DB_HOST', 'localhost'),
-                'PORT': os.environ.get('DB_PORT', '3306'),
-                'OPTIONS': {'charset': 'utf8mb4'},
-            }
-        }
-    else:
-        DATABASES = {
-            'default': {
-                'ENGINE': 'django.db.backends.sqlite3',
-                'NAME': BASE_DIR / 'db.sqlite3',
-            }
-        }
+}
 
-if IS_VERCEL and not DATABASE_URL:
-    DATABASES = {
-        'default': {
-            'ENGINE': 'django.db.backends.sqlite3',
-            'NAME': '/tmp/db.sqlite3',
-        }
-    }
+DATABASE_ROUTERS = ['django_mongodb_backend.routers.MongoRouter']
+
+MIGRATION_MODULES = {
+    'admin': 'mongo_migrations.admin',
+    'auth': 'mongo_migrations.auth',
+    'contenttypes': 'mongo_migrations.contenttypes',
+}
 
 AUTH_USER_MODEL = 'accounts.User'
 
@@ -129,9 +109,7 @@ USE_TZ = True
 
 STATIC_URL = '/static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
-STATIC_ROOT = BASE_DIR / 'staticfiles'
-if IS_VERCEL:
-    STATIC_ROOT = '/tmp/staticfiles'
+STATIC_ROOT = '/tmp/staticfiles' if IS_VERCEL else BASE_DIR / 'staticfiles'
 
 if IS_VERCEL:
     STORAGES = {
@@ -153,24 +131,29 @@ else:
     }
 
 MEDIA_URL = '/media/'
-MEDIA_ROOT = BASE_DIR / 'media'
+MEDIA_ROOT = '/tmp/media' if IS_VERCEL else BASE_DIR / 'media'
 
-DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+DEFAULT_AUTO_FIELD = 'django_mongodb_backend.fields.ObjectIdAutoField'
 
 LOGIN_URL = '/accounts/login/'
-LOGIN_REDIRECT_URL = '/dashboard/'
+LOGIN_REDIRECT_URL = '/accounts/dashboard/'
 LOGOUT_REDIRECT_URL = '/'
 
 SESSION_COOKIE_AGE = 3600
 SESSION_EXPIRE_AT_BROWSER_CLOSE = False
 
-EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 EMAIL_HOST = os.environ.get('EMAIL_HOST', 'smtp.gmail.com')
 EMAIL_PORT = int(os.environ.get('EMAIL_PORT', 587))
 EMAIL_USE_TLS = True
 EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
 EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
 DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'noreply@ngocms.com')
+EMAIL_BACKEND = os.environ.get(
+    'EMAIL_BACKEND',
+    'django.core.mail.backends.smtp.EmailBackend'
+    if (EMAIL_HOST_USER and EMAIL_HOST_PASSWORD)
+    else 'django.core.mail.backends.console.EmailBackend',
+)
 
 RAZORPAY_KEY_ID = os.environ.get('RAZORPAY_KEY_ID', '')
 RAZORPAY_KEY_SECRET = os.environ.get('RAZORPAY_KEY_SECRET', '')
@@ -187,4 +170,3 @@ REST_FRAMEWORK = {
 
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 USE_X_FORWARDED_HOST = True
-

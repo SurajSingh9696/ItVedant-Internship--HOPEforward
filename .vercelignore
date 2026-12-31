@@ -1,0 +1,17 @@
+.venv/
+venv/
+.git/
+__pycache__/
+*.pyc
+*.pyo
+.env
+*.env
+db.sqlite3
+db.sqlite3-journal
+media/
+staticfiles/
+images/
+ItVedant_merged.pdf
+.pytest_cache/
+.coverage
+htmlcov/

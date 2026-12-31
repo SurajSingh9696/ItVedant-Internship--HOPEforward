@@ -57,10 +57,12 @@
                             <div class="col-12">
                                 <label class="form-label fw-semibold">Subject</label>
                                 {{ form.subject }}
+                                {% if form.subject.errors %}<div class="invalid-feedback d-block">{{ form.subject.errors.0 }}</div>{% endif %}
                             </div>
                             <div class="col-12">
                                 <label class="form-label fw-semibold">Message</label>
                                 {{ form.message }}
+                                {% if form.message.errors %}<div class="invalid-feedback d-block">{{ form.message.errors.0 }}</div>{% endif %}
                             </div>
                             <div class="col-12">
                                 <button type="submit" class="btn btn-danger px-5">

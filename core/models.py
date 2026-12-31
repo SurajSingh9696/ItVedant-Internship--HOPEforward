@@ -48,7 +48,13 @@ class Project(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.slug:
-            self.slug = slugify(self.title)
+            base_slug = slugify(self.title) or 'project'
+            slug = base_slug
+            counter = 1
+            while Project.objects.filter(slug=slug).exclude(pk=self.pk).exists():
+                slug = f'{base_slug}-{counter}'
+                counter += 1
+            self.slug = slug
         super().save(*args, **kwargs)
 
     def __str__(self):
@@ -86,7 +92,13 @@ class BlogPost(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.slug:
-            self.slug = slugify(self.title)
+            base_slug = slugify(self.title) or 'post'
+            slug = base_slug
+            counter = 1
+            while BlogPost.objects.filter(slug=slug).exclude(pk=self.pk).exists():
+                slug = f'{base_slug}-{counter}'
+                counter += 1
+            self.slug = slug
         super().save(*args, **kwargs)
 
     def __str__(self):
@@ -317,6 +329,16 @@ class VideoGallery(models.Model):
     duration = models.CharField(max_length=20, blank=True)
     uploaded_at = models.DateTimeField(auto_now_add=True)
     is_featured = models.BooleanField(default=False)
+
+    def embed_url(self):
+        url = (self.video_url or '').strip()
+        if 'youtube.com/watch?v=' in url:
+            video_id = url.split('youtube.com/watch?v=', 1)[1].split('&', 1)[0]
+            return f'https://www.youtube.com/embed/{video_id}'
+        if 'youtu.be/' in url:
+            video_id = url.split('youtu.be/', 1)[1].split('?', 1)[0].strip('/')
+            return f'https://www.youtube.com/embed/{video_id}'
+        return url
 
     def __str__(self):
         return self.title

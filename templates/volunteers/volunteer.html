@@ -24,35 +24,43 @@
                             <div class="col-md-6">
                                 <label class="form-label fw-semibold">Full Name <span class="text-danger">*</span></label>
                                 {{ form.full_name }}
+                                {% if form.full_name.errors %}<div class="text-danger small mt-1">{{ form.full_name.errors.0 }}</div>{% endif %}
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label fw-semibold">Email Address <span class="text-danger">*</span></label>
                                 {{ form.email }}
+                                {% if form.email.errors %}<div class="text-danger small mt-1">{{ form.email.errors.0 }}</div>{% endif %}
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label fw-semibold">Phone Number</label>
                                 {{ form.phone }}
+                                {% if form.phone.errors %}<div class="text-danger small mt-1">{{ form.phone.errors.0 }}</div>{% endif %}
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label fw-semibold">City / Location</label>
                                 {{ form.city }}
+                                {% if form.city.errors %}<div class="text-danger small mt-1">{{ form.city.errors.0 }}</div>{% endif %}
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label fw-semibold">Availability</label>
                                 {{ form.availability }}
+                                {% if form.availability.errors %}<div class="text-danger small mt-1">{{ form.availability.errors.0 }}</div>{% endif %}
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label fw-semibold">Program Interest</label>
                                 {{ form.program_interest }}
+                                {% if form.program_interest.errors %}<div class="text-danger small mt-1">{{ form.program_interest.errors.0 }}</div>{% endif %}
                             </div>
                             <div class="col-12">
                                 <label class="form-label fw-semibold">Skills & Expertise</label>
                                 {{ form.skills }}
                                 <small class="form-text text-muted">e.g. Teaching, Medical, IT, Accounting, Photography</small>
+                                {% if form.skills.errors %}<div class="text-danger small mt-1">{{ form.skills.errors.0 }}</div>{% endif %}
                             </div>
                             <div class="col-12">
                                 <label class="form-label fw-semibold">Why do you want to volunteer?</label>
                                 {{ form.motivation }}
+                                {% if form.motivation.errors %}<div class="text-danger small mt-1">{{ form.motivation.errors.0 }}</div>{% endif %}
                             </div>
                         </div>
                         {% if form.non_field_errors %}

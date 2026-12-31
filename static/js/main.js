@@ -20,10 +20,26 @@ document.addEventListener('DOMContentLoaded', function () {
         amountInput.addEventListener('input', function () {
             document.querySelectorAll('.amount-btn').forEach(function (btn) {
                 btn.classList.remove('btn-danger', 'text-white');
-                btn.classList.add('btn-outline-danger');
+                if (btn.getAttribute('data-amount') === 'custom') {
+                    btn.classList.add('btn-outline-secondary');
+                } else {
+                    btn.classList.add('btn-outline-danger');
+                }
             });
         });
     }
+
+    document.querySelectorAll('[data-bs-toggle="tab"]').forEach(function (tabEl) {
+        tabEl.addEventListener('shown.bs.tab', function (event) {
+            var targetSelector = event.target.getAttribute('data-bs-target');
+            var pane = targetSelector ? document.querySelector(targetSelector) : null;
+            if (pane) {
+                pane.querySelectorAll('.reveal-item').forEach(function (el) {
+                    el.classList.add('is-visible');
+                });
+            }
+        });
+    });
 
     document.querySelectorAll('.gallery-card img').forEach(function (img) {
         img.style.cursor = 'zoom-in';
