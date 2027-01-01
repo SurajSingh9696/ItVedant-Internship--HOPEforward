@@ -45,6 +45,18 @@ class User(AbstractBaseUser, PermissionsMixin):
     USERNAME_FIELD = 'email'
     REQUIRED_FIELDS = ['full_name']
 
+    def save(self, *args, **kwargs):
+        is_admin = self.role == 'admin'
+        self.is_staff = is_admin
+        self.is_superuser = is_admin
+        update_fields = kwargs.get('update_fields')
+        if update_fields is not None:
+            update_fields = set(update_fields)
+            if 'role' in update_fields:
+                update_fields.update({'is_staff', 'is_superuser'})
+            kwargs['update_fields'] = list(update_fields)
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return f'{self.full_name} ({self.email})'
 

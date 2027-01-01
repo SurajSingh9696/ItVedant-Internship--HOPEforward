@@ -53,3 +53,54 @@ class AccountsTests(TestCase):
         self.assertEqual(resp_missing.status_code, 404)
         resp_invalid = self.client.get(reverse('toggle_user_status', args=['not-an-id']))
         self.assertEqual(resp_invalid.status_code, 404)
+
+    def test_changing_role_syncs_admin_portal_access(self):
+        user = User.objects.create_user(
+            email='member@example.com',
+            full_name='Regular Member',
+            password='StrongPassword123!',
+            role='viewer',
+        )
+        self.assertFalse(user.is_staff)
+        self.assertFalse(user.is_superuser)
+
+        user.role = 'admin'
+        user.save()
+        user.refresh_from_db()
+        self.assertTrue(user.is_staff)
+        self.assertTrue(user.is_superuser)
+
+        self.client.force_login(user)
+        self.assertEqual(self.client.get('/admin/').status_code, 200)
+
+        user.role = 'viewer'
+        user.save()
+        user.refresh_from_db()
+        self.assertFalse(user.is_staff)
+        self.assertFalse(user.is_superuser)
+
+    def test_admin_sees_only_admin_navigation_not_normal_user_nav(self):
+        self.client.force_login(self.admin)
+        resp = self.client.get(reverse('dashboard'))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'HopeForward Admin')
+        self.assertContains(resp, 'Manage Users')
+        self.assertContains(resp, 'Admin Panel')
+        self.assertNotContains(resp, 'Get Involved')
+        self.assertNotContains(resp, 'Our Work')
+        self.assertNotContains(resp, 'Newsletter')
+
+        self.client.logout()
+        normal_user = User.objects.create_user(
+            email='viewer@example.com',
+            full_name='Viewer User',
+            password='StrongPassword123!',
+            role='viewer',
+        )
+        self.client.force_login(normal_user)
+        user_resp = self.client.get(reverse('home'))
+        self.assertEqual(user_resp.status_code, 200)
+        self.assertContains(user_resp, 'Get Involved')
+        self.assertContains(user_resp, 'Donate')
+        self.assertNotContains(user_resp, 'HopeForward Admin')
+        self.assertNotContains(user_resp, 'Manage Users')
